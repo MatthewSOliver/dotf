@@ -29,7 +29,9 @@ function RisoCursor() {
     const move = (event: PointerEvent) => {
       const element = event.target as Element | null
       const active = Boolean(element?.closest(interactive))
+      const textEntry = Boolean(element?.closest('input[type="text"],input[type="password"],textarea'))
       cursor.current?.classList.toggle('interactive', active)
+      cursor.current?.classList.toggle('text-entry', textEntry)
       if (cursor.current) cursor.current.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`
     }
     const down = () => cursor.current?.classList.add('pressed')
@@ -39,7 +41,7 @@ function RisoCursor() {
     window.addEventListener('pointerup', up)
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up) }
   }, [])
-  return <span ref={cursor} className="riso-cursor-layer" aria-hidden="true"><img className="cursor-arrow" src="/riso-cursor.svg" /><img className="cursor-hand" src="/riso-cursor-pointer.svg" /></span>
+  return <span ref={cursor} className="riso-cursor-layer" aria-hidden="true"><img className="cursor-arrow" src="/riso-cursor.svg?v=2" /><img className="cursor-hand" src="/riso-cursor-pointer.svg?v=2" /><img className="cursor-text" src="/riso-cursor-text.svg?v=1" /></span>
 }
 
 function Sender() {
