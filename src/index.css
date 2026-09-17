@@ -6,3 +6,6 @@ body { margin: 0; min-width: 320px; cursor: url('/riso-cursor.svg') 5 4, auto; }
 button, input, select { font: inherit; }
 button, input, select, summary, label.file-picker { cursor: url('/riso-cursor-pointer.svg') 15 7, pointer; }
 button:disabled { cursor: not-allowed; opacity: .45; }
+html, body, body * { cursor: url('/riso-cursor.svg') 5 4, auto !important; }
+button, input, select, label, summary, output, progress, video, [role='button'] { cursor: url('/riso-cursor-pointer.svg') 15 7, pointer !important; }
+button:disabled { cursor: url('/riso-cursor.svg') 5 4, not-allowed !important; }
