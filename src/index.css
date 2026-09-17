@@ -2,7 +2,7 @@
 
 :root { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #30284a; background: #fff8e8; font-synthesis: none; }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
+body { margin: 0; min-width: 320px; cursor: url('/riso-cursor.svg') 5 4, auto; }
 button, input, select { font: inherit; }
-button { cursor: pointer; }
+button, input, select, summary, label.file-picker { cursor: url('/riso-cursor-pointer.svg') 15 7, pointer; }
 button:disabled { cursor: not-allowed; opacity: .45; }
