@@ -71,10 +71,11 @@ function Sender() {
           <label>Passphrase (optional)<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="8 characters minimum to encrypt" /></label>
           <label>QR size<select defaultValue="512"><option value="256">Small</option><option value="512">Medium</option><option value="768">Large</option></select></label>
         </div>
-        <details>
-          <summary>Options <span>{fps} fps</span></summary>
-          <label className="range">Frame rate<input type="range" min="12" max="30" value={fps} onChange={event => setFps(+event.target.value)} /></label>
-        </details>
+        <section className="options" aria-label="Transmission options">
+          <div className="options-heading"><span>Transmission speed</span><output>{fps} fps</output></div>
+          <label className="range"><span>Frame rate</span><input type="range" min="12" max="30" value={fps} onChange={event => setFps(+event.target.value)} /></label>
+          <small>Higher speeds transfer faster; lower speeds are easier to scan.</small>
+        </section>
         <button className="primary" disabled={!file || (password.length > 0 && password.length < 8) || status === 'preparing'} onClick={status === 'live' ? stop : begin}>
           {status === 'live' ? 'Stop sending' : status === 'preparing' ? 'Preparing…' : 'Start sending'}
         </button>
@@ -84,7 +85,6 @@ function Sender() {
         <div className="qr-meta"><span>{status === 'live' ? `Seed ${metrics.seed.toString(16)}` : 'Not sending'}</span><span>{status === 'live' ? `${metrics.count} frames · ${metrics.blocks} blocks` : 'Encrypted transfer'}</span></div>
       </section>
     </div>
-    <p className="note">{metrics.compressed ? 'Compression active.' : 'Compression is used when it reduces file size.'} Repeated frames help recover missed scans.</p>
   </section>
 }
 
