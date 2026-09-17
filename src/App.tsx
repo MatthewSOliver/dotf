@@ -35,11 +35,11 @@ function Sender() {
   useEffect(() => () => window.clearInterval(clock.current), [])
   const stop = () => { window.clearInterval(clock.current); setQr(''); setStatus('idle') }
   const begin = async () => {
-    if (!file || password.length < 8) return
+    if (!file || (password.length > 0 && password.length < 8)) return
     setStatus('preparing')
     const source = new Uint8Array(await file.arrayBuffer())
     const packed = maybeCompress(source)
-    encoder.current = new FountainEncoder(await encrypt(packed.data, password), 512)
+    encoder.current = new FountainEncoder(password ? await encrypt(packed.data, password) : packed.data, 512)
     session.current = crypto.getRandomValues(new Uint32Array(1))[0]
     let seed = crypto.getRandomValues(new Uint32Array(1))[0]
     let count = 0
@@ -68,14 +68,14 @@ function Sender() {
           <small>{file ? `${(file.size / 1024).toFixed(1)} KB` : 'Select a file from this device'}</small>
         </label>
         <div className="fields">
-          <label>Passphrase<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="8 characters minimum" /></label>
+          <label>Passphrase (optional)<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="8 characters minimum to encrypt" /></label>
           <label>QR size<select defaultValue="512"><option value="256">Small</option><option value="512">Medium</option><option value="768">Large</option></select></label>
         </div>
         <details>
           <summary>Options <span>{fps} fps</span></summary>
           <label className="range">Frame rate<input type="range" min="12" max="30" value={fps} onChange={event => setFps(+event.target.value)} /></label>
         </details>
-        <button className="primary" disabled={!file || password.length < 8 || status === 'preparing'} onClick={status === 'live' ? stop : begin}>
+        <button className="primary" disabled={!file || (password.length > 0 && password.length < 8) || status === 'preparing'} onClick={status === 'live' ? stop : begin}>
           {status === 'live' ? 'Stop sending' : status === 'preparing' ? 'Preparing…' : 'Start sending'}
         </button>
       </section>
