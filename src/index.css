@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Shantell+Sans:wght@400;500;600&display=swap');
+@import '@fontsource-variable/shantell-sans/full.css';
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap');
 
 :root { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #30284a; background: #fff8e8; font-synthesis: none; }
 * { box-sizing: border-box; }
