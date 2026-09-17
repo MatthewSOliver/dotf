@@ -10,6 +10,7 @@ type Mode = 'send' | 'receive'
 export default function App() {
   const [mode, setMode] = useState<Mode>('send')
   return <main className="app">
+    <RisoCursor />
     <header className="header">
       <button className="wordmark" onClick={() => setMode('send')}>decimen</button>
       <nav aria-label="Transfer mode">
@@ -19,6 +20,26 @@ export default function App() {
     </header>
     {mode === 'send' ? <Sender /> : <Receiver />}
   </main>
+}
+
+function RisoCursor() {
+  const cursor = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const interactive = 'button,input,select,label,summary,output,progress,video,[role="button"]'
+    const move = (event: PointerEvent) => {
+      const element = event.target as Element | null
+      const active = Boolean(element?.closest(interactive))
+      cursor.current?.classList.toggle('interactive', active)
+      if (cursor.current) cursor.current.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`
+    }
+    const down = () => cursor.current?.classList.add('pressed')
+    const up = () => cursor.current?.classList.remove('pressed')
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('pointerup', up)
+    return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up) }
+  }, [])
+  return <span ref={cursor} className="riso-cursor-layer" aria-hidden="true"><img className="cursor-arrow" src="/riso-cursor.svg" /><img className="cursor-hand" src="/riso-cursor-pointer.svg" /></span>
 }
 
 function Sender() {
