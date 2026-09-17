@@ -57,7 +57,7 @@ function Sender() {
     setStatus('live')
   }
 
-  return <section className="workspace">
+  return <section className={'workspace sender-state-' + status}>
     <h1>Send a file</h1>
     <div className="send-layout">
       <section className="panel form-panel">
@@ -115,7 +115,7 @@ function Receiver() {
   }
   const stop = () => { (video.current?.srcObject as MediaStream | null)?.getTracks().forEach(track => track.stop()); setStatus('idle') }
   const percent = stats.total ? Math.round(stats.solved / stats.total * 100) : 0
-  return <section className="workspace">
+  return <section className={'workspace receiver-state-' + status}>
     <h1>Receive a file</h1>
     <div className="receive-layout">
       <section className="camera-panel panel">
