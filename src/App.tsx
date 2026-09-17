@@ -48,7 +48,7 @@ function Sender() {
       const pair = count % 30 === 0
       const payload = pair ? new TextEncoder().encode(JSON.stringify({ name: file.name.slice(0, 36), v: 1 })) : encoder.current!.droplet(seed)
       const frame = encodeFrame({ pair, sessionId: session.current, seed, blocks: encoder.current!.blocks, blockSize: 512, payload })
-      setQr(await QRCode.toDataURL(frame, { errorCorrectionLevel: 'M', margin: 4, scale: 8, color: { dark: '#4c3b83', light: '#fff8e3' } }))
+      setQr(await QRCode.toDataURL(frame, { errorCorrectionLevel: 'M', margin: 4, scale: 8, color: { dark: '#4c3b83', light: '#ffffff' } }))
       count++
       setMetrics({ seed, count, blocks: encoder.current!.blocks, compressed: packed.compressed })
     }
