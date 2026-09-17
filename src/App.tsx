@@ -73,8 +73,7 @@ function Sender() {
         </div>
         <section className="options" aria-label="Transmission options">
           <div className="options-heading"><span>Transmission speed</span><output>{fps} fps</output></div>
-          <label className="range"><span>Frame rate</span><input type="range" min="12" max="30" value={fps} onChange={event => setFps(+event.target.value)} /></label>
-          <small>Higher speeds transfer faster; lower speeds are easier to scan.</small>
+          <label className="range"><span>Frame rate</span><input type="range" min="12" max="30" value={fps} onChange={event => setFps(+event.target.value)} /><span className="range-scale"><small>Higher stability</small><small>Higher speed</small></span></label>
         </section>
         <button className="primary" disabled={!file || (password.length > 0 && password.length < 8) || status === 'preparing'} onClick={status === 'live' ? stop : begin}>
           {status === 'live' ? 'Stop sending' : status === 'preparing' ? 'Preparing…' : 'Start sending'}
