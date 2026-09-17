@@ -1,12 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
+    <style>
+      @font-face { font-family: 'Decimen Mark'; font-style: normal; font-weight: 300 800; src: url('/shantell-sans-favicon.woff2') format('woff2'); }
+    </style>
     <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
       <circle cx="1.2" cy="1.2" r=".75" fill="#30284a" opacity=".18"/>
     </pattern>
   </defs>
   <rect width="64" height="64" rx="12" fill="#fff5d9"/>
-  <path d="M21 14h12v13.1a14.5 14.5 0 1 1-12-5.9v9.3a5.5 5.5 0 1 0 5.5 5.5V14Z" fill="#f9dc62" transform="translate(-2 -2)"/>
-  <path d="M21 14h12v13.1a14.5 14.5 0 1 1-12-5.9v9.3a5.5 5.5 0 1 0 5.5 5.5V14Z" fill="#20a9c5" transform="translate(2 2)"/>
-  <path d="M21 14h12v13.1a14.5 14.5 0 1 1-12-5.9v9.3a5.5 5.5 0 1 0 5.5 5.5V14Z" fill="#30284a"/>
+  <g font-family="Decimen Mark, sans-serif" font-size="56" font-weight="400">
+    <text x="7" y="50" fill="#f9dc62">d</text>
+    <text x="11" y="54" fill="#20a9c5">d</text>
+    <text x="9" y="52" fill="#30284a">d</text>
+  </g>
   <rect width="64" height="64" rx="12" fill="url(#dots)"/>
 </svg>
