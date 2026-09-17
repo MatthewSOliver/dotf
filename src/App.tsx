@@ -1,11 +1,134 @@
-import {AnimatePresence,motion} from 'motion/react'
 import QRCode from 'qrcode'
-import {BrowserQRCodeReader} from '@zxing/browser'
-import {useEffect,useRef,useState} from 'react'
-import {decodeFrame,encodeFrame,FountainEncoder,PeelingDecoder} from './lib/fountain'
-import {encrypt,maybeCompress} from './lib/crypto'
+import { BrowserQRCodeReader } from '@zxing/browser'
+import { useEffect, useRef, useState } from 'react'
+import { decodeFrame, encodeFrame, FountainEncoder, PeelingDecoder } from './lib/fountain'
+import { encrypt, maybeCompress } from './lib/crypto'
 import './App.css'
-type Mode='send'|'receive';const Icon=({children}:{children:string})=><span className="icon">{children}</span>
-export default function App(){const[mode,setMode]=useState<Mode>('send'),[motionMode,setMotionMode]=useState(localStorage.getItem('motion')||'full');useEffect(()=>{localStorage.setItem('motion',motionMode);document.documentElement.dataset.motion=motionMode},[motionMode]);return <main><div className="aurora a"/><div className="aurora b"/><header><button className="brand" onClick={()=>setMode('send')}><i>DC</i>decimen</button><nav><button className={mode==='send'?'on':''} onClick={()=>setMode('send')}>Transmit</button><button className={mode==='receive'?'on':''} onClick={()=>setMode('receive')}>Receive</button></nav><label className="motion">Motion <select value={motionMode} onChange={e=>setMotionMode(e.target.value)}><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select></label></header><AnimatePresence mode="wait">{mode==='send'?<Sender key="s"/>:<Receiver key="r"/>}</AnimatePresence></main>}
-function Sender(){const[file,setFile]=useState<File|null>(null),[password,setPassword]=useState(''),[status,setStatus]=useState<'idle'|'preparing'|'live'>('idle'),[qr,setQr]=useState(''),[fps,setFps]=useState(24),[metrics,setMetrics]=useState({seed:0,count:0,blocks:0,compressed:false});const clock=useRef<number | undefined>(undefined),encoder=useRef<FountainEncoder>(),session=useRef(0);useEffect(()=>()=>clearInterval(clock.current),[]);const stop=()=>{clearInterval(clock.current);setQr('');setStatus('idle')};const begin=async()=>{if(!file||password.length<8)return;setStatus('preparing');const src=new Uint8Array(await file.arrayBuffer()),packed=maybeCompress(src),enc=await encrypt(packed.data,password);encoder.current=new FountainEncoder(enc,512);session.current=crypto.getRandomValues(new Uint32Array(1))[0];let seed=crypto.getRandomValues(new Uint32Array(1))[0],count=0;const next=async()=>{seed=(seed+0x9e3779b9)>>>0;const pair=count%30===0;const data=pair?new TextEncoder().encode(JSON.stringify({name:file.name.slice(0,36),v:1})):encoder.current!.droplet(seed);const frame=encodeFrame({pair,sessionId:session.current,seed,blocks:encoder.current!.blocks,blockSize:512,payload:data});setQr(await QRCode.toDataURL(frame,{errorCorrectionLevel:'M',margin:4,scale:8,color:{dark:'#080914',light:'#fff'}}));count++;setMetrics({seed,count,blocks:encoder.current!.blocks,compressed:packed.compressed})};await next();clock.current=window.setInterval(()=>void next(),1000/fps);setStatus('live')};return <motion.section className="scene" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}}><div className="intro"><p className="eyebrow">Air-gapped optical transfer</p><h1>Move what matters.<br/><em>Nothing else.</em></h1><p>Encrypted packets travel by light—never by network. Choose a file, lock it, and let the display do the rest.</p></div><div className="send-grid"><section className="glass compose"><div className="label"><span><Icon>↗</Icon> New transmission</span><small>{status==='live'?'Broadcasting':'Local only'}</small></div><label className={'drop '+(file?'picked':'')}><input type="file" onChange={e=>setFile(e.target.files?.[0]||null)}/><span><Icon>{file?'✓':'＋'}</Icon></span><b>{file?file.name:'Choose a file'}</b><small>{file?`${(file.size/1024).toFixed(1)} KB · ready to seal`:'Drop it here, or browse from this device'}</small></label><div className="fields"><label>Passphrase<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 characters minimum"/></label><label>Density<select><option>Balanced · 512 B</option><option>Relaxed · 256 B</option><option>Dense · 768 B</option></select></label></div><details><summary>Transfer tuning <small>{fps} fps · M correction</small></summary><label className="range">Frame rate<input type="range" min="12" max="30" value={fps} onChange={e=>setFps(+e.target.value)}/></label></details><button className="primary" disabled={!file||password.length<8||status==='preparing'} onClick={status==='live'?stop:begin}>{status==='live'?'End transmission':'Begin transmission'} <Icon>{status==='live'?'×':'→'}</Icon></button></section><section className={'qr '+(status==='live'?'live':'')}><div className="glow"/>{qr?<img src={qr} alt="Animated encrypted Decimen QR code"/>:<div className="empty"><b>◇</b><p>Your optical signal<br/>will appear here.</p></div>}<div className="caption"><span><i/> {status==='live'?`Seed ${metrics.seed.toString(16)}`:'Awaiting transmission'}</span><strong>{status==='live'?`${metrics.count} droplets · ${metrics.blocks} blocks`:'AES-256 protected'}</strong></div></section></div><footer><span><Icon>◇</Icon>{metrics.compressed?'Compression active':'Selective compression'}</span><span><Icon>◌</Icon>Repair frames are continuously scheduled</span><span><Icon>⌁</Icon>No cloud, no account, no trace</span></footer></motion.section>}
-function Receiver(){const[status,setStatus]=useState('idle'),[message,setMessage]=useState('Point your camera at a Decimen signal.'),[stats,setStats]=useState({got:0,solved:0,total:0});const video=useRef<HTMLVideoElement>(null),reader=useRef<BrowserQRCodeReader | undefined>(undefined),decoder=useRef<PeelingDecoder | undefined>(undefined);const start=async()=>{if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){setStatus('error');setMessage('Camera access requires a secure HTTPS connection. Open Decimen from its HTTPS address, not a local network HTTP address.');return}try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});if(video.current){video.current.srcObject=stream;await video.current.play()}reader.current=new BrowserQRCodeReader();setStatus('scanning');setMessage('Looking for a signal…');reader.current.decodeFromVideoElement(video.current!,r=>{const f=r&&decodeFrame(r.getText());if(!f||f.pair)return;if(!decoder.current||decoder.current.blocks!==f.blocks)decoder.current=new PeelingDecoder(f.blocks,f.blockSize);decoder.current.add(f.seed,f.payload);setStats({got:decoder.current.received,solved:Math.round(decoder.current.progress*f.blocks),total:f.blocks});setMessage(decoder.current.complete?'All symbols recovered. Enter the passphrase to unlock.':`Receiving resilient droplets · ${decoder.current.received} accepted`);if(decoder.current.complete)setStatus('complete')})}catch{setStatus('error');setMessage('Camera access is needed to receive a transfer. Check your browser permissions.')}};const stop=()=>{(video.current?.srcObject as MediaStream|null)?.getTracks().forEach(t=>t.stop());setStatus('idle')};const pct=stats.total?Math.round(stats.solved/stats.total*100):0;return <motion.section className="scene" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-12}}><div className="intro"><p className="eyebrow">Receive by camera</p><h1>Watch the signal<br/><em>take shape.</em></h1><p>Decimen ignores repeats, repairs dropped frames, and quietly rebuilds each encrypted block in the background.</p></div><div className="receive-grid"><section className="glass viewer"><video ref={video} muted playsInline/><div className="overlay"><i className="c tl"/><i className="c tr"/><i className="c bl"/><i className="c br"/><b className="reticle"/><span className="scan"/></div><div className="camera-copy"><strong><i className={status==='scanning'?'hot':''}/> {status==='scanning'?'Optical input live':status==='complete'?'Signal recovered':'Camera offline'}</strong><small>{message}</small></div><button className="camera" onClick={status==='scanning'?stop:start}>{status==='scanning'?'■ Stop camera':'◉ Start camera'}</button></section><section className="glass recover"><div className="label"><span><Icon>◌</Icon> Reconstruction</span><small>{pct}%</small></div><div className="ring" style={{'--p':`${pct*3.6}deg`} as React.CSSProperties}><div><b>{pct}<sup>%</sup></b><small>recovered</small></div></div><div className="numbers"><span>Blocks solved<b>{stats.solved}/{stats.total||'—'}</b></span><span>Frames accepted<b>{stats.got}</b></span></div><div className="grid">{Array.from({length:160},(_,i)=><i key={i} className={i<pct*1.6?'lit':''}/>)}</div><div className="repair"><Icon>↻</Icon> Adaptive repair window is standing by</div></section></div></motion.section>}
+
+type Mode = 'send' | 'receive'
+
+export default function App() {
+  const [mode, setMode] = useState<Mode>('send')
+  return <main className="app">
+    <header className="header">
+      <button className="wordmark" onClick={() => setMode('send')}>decimen</button>
+      <nav aria-label="Transfer mode">
+        <button className={mode === 'send' ? 'active' : ''} onClick={() => setMode('send')}>Send</button>
+        <button className={mode === 'receive' ? 'active' : ''} onClick={() => setMode('receive')}>Receive</button>
+      </nav>
+    </header>
+    {mode === 'send' ? <Sender /> : <Receiver />}
+  </main>
+}
+
+function Sender() {
+  const [file, setFile] = useState<File | null>(null)
+  const [password, setPassword] = useState('')
+  const [status, setStatus] = useState<'idle' | 'preparing' | 'live'>('idle')
+  const [qr, setQr] = useState('')
+  const [fps, setFps] = useState(24)
+  const [metrics, setMetrics] = useState({ seed: 0, count: 0, blocks: 0, compressed: false })
+  const clock = useRef<number | undefined>(undefined)
+  const encoder = useRef<FountainEncoder | undefined>(undefined)
+  const session = useRef(0)
+
+  useEffect(() => () => window.clearInterval(clock.current), [])
+  const stop = () => { window.clearInterval(clock.current); setQr(''); setStatus('idle') }
+  const begin = async () => {
+    if (!file || password.length < 8) return
+    setStatus('preparing')
+    const source = new Uint8Array(await file.arrayBuffer())
+    const packed = maybeCompress(source)
+    encoder.current = new FountainEncoder(await encrypt(packed.data, password), 512)
+    session.current = crypto.getRandomValues(new Uint32Array(1))[0]
+    let seed = crypto.getRandomValues(new Uint32Array(1))[0]
+    let count = 0
+    const next = async () => {
+      seed = (seed + 0x9e3779b9) >>> 0
+      const pair = count % 30 === 0
+      const payload = pair ? new TextEncoder().encode(JSON.stringify({ name: file.name.slice(0, 36), v: 1 })) : encoder.current!.droplet(seed)
+      const frame = encodeFrame({ pair, sessionId: session.current, seed, blocks: encoder.current!.blocks, blockSize: 512, payload })
+      setQr(await QRCode.toDataURL(frame, { errorCorrectionLevel: 'M', margin: 4, scale: 8, color: { dark: '#202020', light: '#ffffff' } }))
+      count++
+      setMetrics({ seed, count, blocks: encoder.current!.blocks, compressed: packed.compressed })
+    }
+    await next()
+    clock.current = window.setInterval(() => void next(), 1000 / fps)
+    setStatus('live')
+  }
+
+  return <section className="workspace">
+    <h1>Send a file</h1>
+    <div className="send-layout">
+      <section className="panel form-panel">
+        <div className="section-label"><span>File</span><span className={status === 'live' ? 'status sending' : 'status'}>{status === 'live' ? 'Sending' : 'Ready'}</span></div>
+        <label className={'file-picker ' + (file ? 'selected' : '')}>
+          <input type="file" onChange={event => setFile(event.target.files?.[0] ?? null)} />
+          <strong>{file ? file.name : 'Choose a file'}</strong>
+          <small>{file ? `${(file.size / 1024).toFixed(1)} KB` : 'Select a file from this device'}</small>
+        </label>
+        <div className="fields">
+          <label>Passphrase<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="8 characters minimum" /></label>
+          <label>QR size<select defaultValue="512"><option value="256">Small</option><option value="512">Medium</option><option value="768">Large</option></select></label>
+        </div>
+        <details>
+          <summary>Options <span>{fps} fps</span></summary>
+          <label className="range">Frame rate<input type="range" min="12" max="30" value={fps} onChange={event => setFps(+event.target.value)} /></label>
+        </details>
+        <button className="primary" disabled={!file || password.length < 8 || status === 'preparing'} onClick={status === 'live' ? stop : begin}>
+          {status === 'live' ? 'Stop sending' : status === 'preparing' ? 'Preparing…' : 'Start sending'}
+        </button>
+      </section>
+      <section className="qr-panel">
+        {qr ? <img src={qr} alt="Animated encrypted Decimen QR code" /> : <div className="qr-placeholder">QR code appears here</div>}
+        <div className="qr-meta"><span>{status === 'live' ? `Seed ${metrics.seed.toString(16)}` : 'Not sending'}</span><span>{status === 'live' ? `${metrics.count} frames · ${metrics.blocks} blocks` : 'Encrypted transfer'}</span></div>
+      </section>
+    </div>
+    <p className="note">{metrics.compressed ? 'Compression active.' : 'Compression is used when it reduces file size.'} Repeated frames help recover missed scans.</p>
+  </section>
+}
+
+function Receiver() {
+  const [status, setStatus] = useState<'idle' | 'scanning' | 'complete' | 'error'>('idle')
+  const [message, setMessage] = useState('Start the camera, then point it at a Decimen QR code.')
+  const [stats, setStats] = useState({ got: 0, solved: 0, total: 0 })
+  const video = useRef<HTMLVideoElement>(null)
+  const reader = useRef<BrowserQRCodeReader | undefined>(undefined)
+  const decoder = useRef<PeelingDecoder | undefined>(undefined)
+  const start = async () => {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) { setStatus('error'); setMessage('Camera access requires HTTPS, or localhost on this computer.'); return }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } }, audio: false })
+      if (video.current) { video.current.srcObject = stream; await video.current.play() }
+      reader.current = new BrowserQRCodeReader()
+      setStatus('scanning'); setMessage('Looking for a QR code.')
+      reader.current.decodeFromVideoElement(video.current!, result => {
+        const frame = result && decodeFrame(result.getText())
+        if (!frame || frame.pair) return
+        if (!decoder.current || decoder.current.blocks !== frame.blocks) decoder.current = new PeelingDecoder(frame.blocks, frame.blockSize)
+        decoder.current.add(frame.seed, frame.payload)
+        setStats({ got: decoder.current.received, solved: Math.round(decoder.current.progress * frame.blocks), total: frame.blocks })
+        setMessage(decoder.current.complete ? 'Transfer recovered. Enter the passphrase to unlock.' : `${decoder.current.received} frames received.`)
+        if (decoder.current.complete) setStatus('complete')
+      })
+    } catch { setStatus('error'); setMessage('Camera access was not available. Check browser permissions and try again.') }
+  }
+  const stop = () => { (video.current?.srcObject as MediaStream | null)?.getTracks().forEach(track => track.stop()); setStatus('idle') }
+  const percent = stats.total ? Math.round(stats.solved / stats.total * 100) : 0
+  return <section className="workspace">
+    <h1>Receive a file</h1>
+    <div className="receive-layout">
+      <section className="camera-panel panel">
+        <video ref={video} muted playsInline />
+        <div className="camera-status"><span className={status === 'scanning' ? 'status sending' : 'status'}>{status === 'scanning' ? 'Camera on' : status === 'complete' ? 'Complete' : 'Camera off'}</span><span>{message}</span></div>
+        <button className="primary camera-button" onClick={status === 'scanning' ? stop : start}>{status === 'scanning' ? 'Stop camera' : 'Start camera'}</button>
+      </section>
+      <section className="panel progress-panel">
+        <div className="section-label"><span>Progress</span><span>{percent}%</span></div>
+        <progress value={percent} max="100" />
+        <dl><div><dt>Blocks solved</dt><dd>{stats.solved} / {stats.total || '—'}</dd></div><div><dt>Frames received</dt><dd>{stats.got}</dd></div></dl>
+        <div className="blocks" aria-label="Recovery progress">{Array.from({ length: 100 }, (_, index) => <i key={index} className={index < percent ? 'done' : ''} />)}</div>
+      </section>
+    </div>
+  </section>
+}
