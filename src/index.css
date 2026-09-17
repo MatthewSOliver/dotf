@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Shantell+Sans:opsz,wght,BNCE,INFM@12..72,300..800,0..100,0..100&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Shantell+Sans:opsz,wght,BNCE,INFM@12..72,300..800,0..100,0..100&display=swap');
 
-:root { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #242220; background: #f7f5ef; font-synthesis: none; }
+:root { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #30284a; background: #fff8e8; font-synthesis: none; }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 button, input, select { font: inherit; }
